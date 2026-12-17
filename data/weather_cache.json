@@ -1,6 +1,47 @@
 {
-  "last_updated": "2026-12-17T22:00:18.740588",
+  "last_updated": "2026-12-18T02:00:20.365567",
   "events": [
+    {
+      "event_row": 2,
+      "Date": "16.12.2026",
+      "Start": "10:00",
+      "LocalDate": "16.12.2026",
+      "LocalStart": "10:00",
+      "Championship": "Утренний разгон",
+      "Stage": "",
+      "latitude": 55.755833333333335,
+      "longitude": 37.617777777777775,
+      "timezone": "Europe/Moscow",
+      "forecast": [
+        {
+          "forecast_time_msk": "2026-12-16T10:00:00+03:00",
+          "forecast_time_local": "2026-12-16T10:00:00+03:00",
+          "temperature_2m": -7.2,
+          "relative_humidity_2m": 87,
+          "precipitation": 0.0,
+          "wind_speed_10m": 4.3,
+          "weather_code": 3
+        },
+        {
+          "forecast_time_msk": "2026-12-16T10:30:00+03:00",
+          "forecast_time_local": "2026-12-16T10:30:00+03:00",
+          "temperature_2m": -7.0,
+          "relative_humidity_2m": 89,
+          "precipitation": 0.0,
+          "wind_speed_10m": 4.4,
+          "weather_code": 3
+        },
+        {
+          "forecast_time_msk": "2026-12-16T11:00:00+03:00",
+          "forecast_time_local": "2026-12-16T11:00:00+03:00",
+          "temperature_2m": -6.8,
+          "relative_humidity_2m": 90,
+          "precipitation": 0.0,
+          "wind_speed_10m": 4.8,
+          "weather_code": 3
+        }
+      ]
+    },
     {
       "event_row": 4,
       "Date": "19.12.2026",
@@ -16,28 +57,28 @@
         {
           "forecast_time_msk": "2026-12-19T16:00:00+03:00",
           "forecast_time_local": "2026-12-19T16:00:00+03:00",
-          "temperature_2m": -0.2,
-          "relative_humidity_2m": 95,
-          "precipitation": 0.0,
-          "wind_speed_10m": 4.9,
-          "weather_code": 3
-        },
-        {
-          "forecast_time_msk": "2026-12-19T16:30:00+03:00",
-          "forecast_time_local": "2026-12-19T16:30:00+03:00",
-          "temperature_2m": -0.3,
+          "temperature_2m": -0.5,
           "relative_humidity_2m": 95,
           "precipitation": 0.0,
           "wind_speed_10m": 5.5,
           "weather_code": 3
         },
         {
-          "forecast_time_msk": "2026-12-19T17:00:00+03:00",
-          "forecast_time_local": "2026-12-19T17:00:00+03:00",
-          "temperature_2m": -0.3,
+          "forecast_time_msk": "2026-12-19T16:30:00+03:00",
+          "forecast_time_local": "2026-12-19T16:30:00+03:00",
+          "temperature_2m": -0.6,
           "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 6.2,
+          "wind_speed_10m": 5.8,
+          "weather_code": 3
+        },
+        {
+          "forecast_time_msk": "2026-12-19T17:00:00+03:00",
+          "forecast_time_local": "2026-12-19T17:00:00+03:00",
+          "temperature_2m": -0.6,
+          "relative_humidity_2m": 95,
+          "precipitation": 0.0,
+          "wind_speed_10m": 6.5,
           "weather_code": 3
         }
       ]
@@ -57,28 +98,28 @@
         {
           "forecast_time_msk": "2026-12-19T17:00:00+03:00",
           "forecast_time_local": "2026-12-19T17:00:00+03:00",
-          "temperature_2m": -0.3,
+          "temperature_2m": -0.6,
           "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 6.2,
+          "wind_speed_10m": 6.5,
           "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T17:30:00+03:00",
           "forecast_time_local": "2026-12-19T17:30:00+03:00",
-          "temperature_2m": -0.4,
-          "relative_humidity_2m": 96,
+          "temperature_2m": -0.7,
+          "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 6.2,
+          "wind_speed_10m": 7.1,
           "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T18:00:00+03:00",
           "forecast_time_local": "2026-12-19T18:00:00+03:00",
-          "temperature_2m": -0.5,
-          "relative_humidity_2m": 96,
+          "temperature_2m": -0.7,
+          "relative_humidity_2m": 94,
           "precipitation": 0.0,
-          "wind_speed_10m": 6.3,
+          "wind_speed_10m": 7.4,
           "weather_code": 3
         }
       ]
@@ -98,28 +139,28 @@
         {
           "forecast_time_msk": "2026-12-19T18:00:00+03:00",
           "forecast_time_local": "2026-12-19T18:00:00+03:00",
-          "temperature_2m": -0.5,
-          "relative_humidity_2m": 96,
+          "temperature_2m": -0.7,
+          "relative_humidity_2m": 94,
           "precipitation": 0.0,
-          "wind_speed_10m": 6.3,
+          "wind_speed_10m": 7.4,
           "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T18:30:00+03:00",
           "forecast_time_local": "2026-12-19T18:30:00+03:00",
-          "temperature_2m": -0.5,
-          "relative_humidity_2m": 96,
+          "temperature_2m": -0.7,
+          "relative_humidity_2m": 94,
           "precipitation": 0.0,
-          "wind_speed_10m": 6.4,
+          "wind_speed_10m": 7.6,
           "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T19:00:00+03:00",
           "forecast_time_local": "2026-12-19T19:00:00+03:00",
-          "temperature_2m": -0.5,
-          "relative_humidity_2m": 96,
+          "temperature_2m": -0.8,
+          "relative_humidity_2m": 94,
           "precipitation": 0.0,
-          "wind_speed_10m": 6.8,
+          "wind_speed_10m": 7.9,
           "weather_code": 3
         }
       ]
@@ -139,28 +180,28 @@
         {
           "forecast_time_msk": "2026-12-19T19:00:00+03:00",
           "forecast_time_local": "2026-12-19T19:00:00+03:00",
-          "temperature_2m": -0.5,
-          "relative_humidity_2m": 96,
+          "temperature_2m": -0.8,
+          "relative_humidity_2m": 94,
           "precipitation": 0.0,
-          "wind_speed_10m": 6.8,
+          "wind_speed_10m": 7.9,
           "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T19:30:00+03:00",
           "forecast_time_local": "2026-12-19T19:30:00+03:00",
-          "temperature_2m": -0.5,
-          "relative_humidity_2m": 96,
+          "temperature_2m": -0.8,
+          "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 7.2,
+          "wind_speed_10m": 7.6,
           "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T20:00:00+03:00",
           "forecast_time_local": "2026-12-19T20:00:00+03:00",
-          "temperature_2m": -0.5,
-          "relative_humidity_2m": 96,
+          "temperature_2m": -0.9,
+          "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 7.2,
+          "wind_speed_10m": 7.6,
           "weather_code": 3
         }
       ]
@@ -180,28 +221,28 @@
         {
           "forecast_time_msk": "2026-12-19T20:00:00+03:00",
           "forecast_time_local": "2026-12-19T20:00:00+03:00",
-          "temperature_2m": -0.5,
-          "relative_humidity_2m": 96,
+          "temperature_2m": -0.9,
+          "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 7.2,
+          "wind_speed_10m": 7.6,
           "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T20:30:00+03:00",
           "forecast_time_local": "2026-12-19T20:30:00+03:00",
-          "temperature_2m": -0.5,
-          "relative_humidity_2m": 96,
+          "temperature_2m": -0.9,
+          "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 7.2,
+          "wind_speed_10m": 7.9,
           "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T21:00:00+03:00",
           "forecast_time_local": "2026-12-19T21:00:00+03:00",
-          "temperature_2m": -0.6,
+          "temperature_2m": -0.9,
           "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 7.3,
+          "wind_speed_10m": 8.2,
           "weather_code": 3
         }
       ]
@@ -221,28 +262,28 @@
         {
           "forecast_time_msk": "2026-12-19T21:00:00+03:00",
           "forecast_time_local": "2026-12-19T21:00:00+03:00",
-          "temperature_2m": -0.6,
+          "temperature_2m": -0.9,
           "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 7.3,
+          "wind_speed_10m": 8.2,
           "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T21:30:00+03:00",
           "forecast_time_local": "2026-12-19T21:30:00+03:00",
-          "temperature_2m": -0.6,
+          "temperature_2m": -0.9,
           "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 7.8,
+          "wind_speed_10m": 8.2,
           "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T22:00:00+03:00",
           "forecast_time_local": "2026-12-19T22:00:00+03:00",
-          "temperature_2m": -0.6,
+          "temperature_2m": -0.9,
           "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 8.1,
+          "wind_speed_10m": 8.0,
           "weather_code": 3
         }
       ]
@@ -262,29 +303,29 @@
         {
           "forecast_time_msk": "2026-12-19T22:00:00+03:00",
           "forecast_time_local": "2026-12-19T22:00:00+03:00",
-          "temperature_2m": -0.6,
+          "temperature_2m": -0.9,
           "relative_humidity_2m": 95,
           "precipitation": 0.0,
-          "wind_speed_10m": 8.1,
+          "wind_speed_10m": 8.0,
           "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T22:30:00+03:00",
           "forecast_time_local": "2026-12-19T22:30:00+03:00",
-          "temperature_2m": -0.6,
+          "temperature_2m": -0.9,
           "relative_humidity_2m": 95,
-          "precipitation": 0.03,
-          "wind_speed_10m": 8.1,
-          "weather_code": 71
+          "precipitation": 0.0,
+          "wind_speed_10m": 8.2,
+          "weather_code": 3
         },
         {
           "forecast_time_msk": "2026-12-19T23:00:00+03:00",
           "forecast_time_local": "2026-12-19T23:00:00+03:00",
-          "temperature_2m": -0.6,
+          "temperature_2m": -0.8,
           "relative_humidity_2m": 95,
-          "precipitation": 0.03,
-          "wind_speed_10m": 8.1,
-          "weather_code": 71
+          "precipitation": 0.0,
+          "wind_speed_10m": 8.5,
+          "weather_code": 3
         }
       ]
     }
