@@ -1,22 +1,13 @@
 .icons-container {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  justify-items: center;
-  align-items: flex-start;
-  gap: 5px 3px;
-  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0;
   width: 100%;
   max-width: 100%;
   align-self: flex-start;
-  overflow: hidden;
-}
-
-.icons-container--single {
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.icons-container--double {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: visible;
 }
 
 .icon-row {
@@ -31,9 +22,9 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  min-width: 22px; /* Минимальная ширина для всех иконок */
-  width: clamp(22px, 3vw, 28px); /* Еще больше, но без переполнения */
-  height: clamp(22px, 3vw, 28px); /* Еще больше, но без переполнения */
+  min-width: 24px;
+  width: 24px;
+  height: 24px;
   box-sizing: border-box;
   flex-shrink: 0;
   box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
@@ -56,7 +47,7 @@
   display: flex;
   justify-content: center;
   text-decoration: none;
-  width: 100%;
+  width: auto;
   min-width: 0;
 }
 
@@ -106,10 +97,6 @@
   box-shadow: 0 0 0 1px rgba(255, 22, 75, 0.35);
 }
 
-.icon-link--rt-bottom {
-  grid-column: 2;
-}
-
 .icon-link--rt-static {
   cursor: default;
 }
@@ -118,9 +105,9 @@
   position: absolute;
   bottom: -2px;
   right: -2px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  color: #FFD600;
+  color: #F7F8FA;
   background-color: #000000;
   border-radius: 50%;
   width: 14px;
@@ -129,36 +116,25 @@
   align-items: center;
   justify-content: center;
   line-height: 1;
-  border: 1px solid rgba(255, 214, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
 }
 
 @media (max-width: 720px) {
   .icons-container {
-    grid-template-columns: repeat(3, auto);
-    justify-content: center;
-    width: fit-content;
-    align-self: center;
+    width: auto;
     gap: 4px;
   }
 
-  .icons-container--single {
-    grid-template-columns: auto;
-  }
-
-  .icons-container--double {
-    grid-template-columns: repeat(2, auto);
-  }
-
   .icon-wrapper {
-    width: 32px;
-    height: 32px;
+    width: 28px;
+    height: 28px;
   }
 
   .icon-number {
     width: 15px;
     height: 15px;
-    font-size: 12px;
+    font-size: 14px;
   }
 }
 

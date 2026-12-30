@@ -1,75 +1,52 @@
-import React, { useEffect, useState, useMemo, useCallback, useLayoutEffect, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useCallback, useRef } from 'react';
 import './App.css';
-import Header from './components/Header';
-import DateDisplay from './components/DateDisplay';
-import DayOfWeekDisplay from './components/DayOfWeekDisplay';
-import ScheduleRow from './components/ScheduleRow';
-import Menu from './components/Menu';
-import DaySlider from './components/DaySlider';
-import { CommentatorScheduleData, ScheduleItem } from './types/schedule';
+import AppHeader, { ActiveFilterChip } from './components/AppHeader';
+import BottomNav from './components/BottomNav';
+import SettingsSheet from './components/SettingsSheet';
+import FilterPanel from './components/FilterPanel';
+import DaySection from './components/DaySection';
+import DaySlider, { DayOption } from './components/DaySlider';
+import EventLogo from './components/EventLogo';
+import { CommentatorScheduleData, DisplayScheduleItem, ScheduleItem } from './types/schedule';
 import { WeatherForecastPoint } from './types/weather';
-import { COMMENTATOR_SCHEDULE_CSV_URL, CSV_URL, WEATHER_CACHE_URL } from './constants';
+import {
+  COMMENTATOR_SCHEDULE_CSV_URL,
+  CSV_URL,
+  PRIORITY_SERIES,
+  WEATHER_CACHE_URL,
+} from './constants';
 import { parseCSV, parseCommentatorScheduleCSV } from './utils/csvParser';
 import { buildWeatherEventKey, buildWeatherLookupMap, parseWeatherCache } from './utils/weatherUtils';
 import { groupBy } from './utils/dataUtils';
-import { convertFromGMT3ToLocal, isDateEqualOrAfterToday, parseDate, getDayOfWeekFromDate } from './utils/dateUtils';
-import { parseBooleanFlag } from './utils/flagUtils';
-import { getTgNumbers, getBcuNumbers } from './utils/iconUtils';
-import { DayOption } from './components/DaySlider';
-import { useBodyScrollLock } from './hooks/useBodyScrollLock';
+import {
+  convertFromGMT3ToLocal,
+  isDateEqualOrAfterToday,
+  parseDate,
+  getDayOfWeekFromDate,
+} from './utils/dateUtils';
+import {
+  filterSchedule,
+  isFilterNarrowed,
+  ORIGINAL_COMMENTARY,
+  removeFilterValue as removeFilterValueFromSelection,
+  ScheduleFilters,
+} from './utils/scheduleFilters';
+import {
+  isScheduleFlagTrue,
+  isScheduleItemCancelled,
+  isScheduleItemEnded,
+  isScheduleItemHiddenByStatus,
+} from './utils/scheduleStatus';
+import {
+  CONTENT_SCALE_STEP,
+  MAX_CONTENT_SCALE,
+  MIN_CONTENT_SCALE,
+  usePreferences,
+  ViewMode,
+} from './hooks/usePreferences';
 
-const DAY_SLIDER_HEIGHT = 76;
-const DAY_SLIDER_OVERLAP = 4;
-const MIN_CONTENT_SCALE = 0.4;
-const MAX_CONTENT_SCALE = 1;
-const CONTENT_SCALE_STEP = 0.05;
- 
-
-type DisplayScheduleItem = ScheduleItem & {
-  displayTime?: string;
-  startedLabel?: string;
-  isCarryover?: boolean;
-};
-
-type ActiveFilterChip = {
-  key: string;
-  label: string;
-  type: 'series' | 'days' | 'tracks' | 'commentators';
-  value: string;
-};
-
-const isScheduleFlagTrue = (value?: string): boolean => {
-  const normalized = value?.trim() || '';
-  return parseBooleanFlag(normalized) || normalized.toLowerCase() === 'истина';
-};
-
-const isScheduleItemEnded = (item: Pick<ScheduleItem, 'Ended'>): boolean => {
-  return isScheduleFlagTrue(item.Ended);
-};
-
-const isScheduleItemCancelled = (item: Pick<ScheduleItem, 'Ended' | 'Cancel'>): boolean => {
-  return isScheduleFlagTrue(item.Cancel) && !isScheduleItemEnded(item);
-};
-
-const isScheduleItemHiddenByStatus = (
-  item: Pick<ScheduleItem, 'Ended' | 'Cancel'>
-): boolean => isScheduleItemEnded(item) || isScheduleFlagTrue(item.Cancel);
-
-const getHiddenEventsToggleLabel = (
-  hasEndedEvents: boolean,
-  hasCancelledEvents: boolean,
-  areEventsShown: boolean
-): string => {
-  const statusLabel = hasEndedEvents && hasCancelledEvents
-    ? 'завершённые и отменённые'
-    : hasCancelledEvents
-      ? 'отменённые'
-      : 'завершённые';
-  return `${areEventsShown ? 'Скрыть' : 'Показать'} ${statusLabel}`;
-};
-
-const isScheduleItemLive = (item: Pick<ScheduleItem, 'Live' | 'Ended'>): boolean =>
-  isScheduleFlagTrue(item.Live) && !isScheduleItemEnded(item);
+const isScheduleReady = (loading: boolean, error: string | null, originalSchedule: ScheduleItem[]) =>
+  !loading && !error && originalSchedule.length > 0;
 
 const parseDurationMs = (duration?: string): number => {
   if (!duration) return 0;
@@ -134,7 +111,7 @@ const addCarryoverItems = (items: ScheduleItem[], today: Date): DisplayScheduleI
 
     const endTimeStr = `${String(endDate.getHours()).padStart(2, '0')}:${String(endDate.getMinutes()).padStart(2, '0')}`;
     const endDateStr = formatDateShort(endDate);
-    const startLabel = `с ${formatDateShort(startDate)} до`;
+    const startLabel = `с ${formatDateShort(startDate)}`;
 
     result.unshift({
       ...item,
@@ -149,6 +126,7 @@ const addCarryoverItems = (items: ScheduleItem[], today: Date): DisplayScheduleI
 
   return result;
 };
+
 const DAY_SHORT_LABEL: Record<string, string> = {
   'понедельник': 'Пн',
   'вторник': 'Вт',
@@ -159,103 +137,46 @@ const DAY_SHORT_LABEL: Record<string, string> = {
   'воскресенье': 'Вс'
 };
 
-const PRIORITY_SERIES: string[] = [
-  'Формула 1',
-  'Индикар',
-  'НАСКАР Кубок',
-  'WEC'
-];
-
-const shouldShowRtIcon = (value?: string): boolean => {
-  const trimmed = value?.trim();
-  if (!trimmed) return false;
-  return parseBooleanFlag(trimmed);
-};
-
-const scrollToPageTop = (options?: { fast?: boolean }) => {
+const scrollToPageTop = () => {
   const startY = window.scrollY || window.pageYOffset || 0;
   if (startY <= 0) return;
-
-  if (!options?.fast) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
-  }
 
   const prefersReducedMotion =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  if (prefersReducedMotion) {
-    window.scrollTo(0, 0);
-    return;
-  }
-
-  const durationMs = 280;
-  const startTime = performance.now();
-  const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-
-  const step = (now: number) => {
-    const progress = Math.min(1, (now - startTime) / durationMs);
-    window.scrollTo(0, startY * (1 - easeOutCubic(progress)));
-    if (progress < 1) {
-      requestAnimationFrame(step);
-    }
-  };
-
-  requestAnimationFrame(step);
-};
-
-const buildRowKey = (row: DisplayScheduleItem, index: number) =>
-  `${row.date}_${row.time}_${row.championship}_${row.stage || ''}_${row.session}_${row.place}_${row.Commentator1 || ''}_${row.Commentator2 || ''}_${row.Optionally || ''}_${index}`;
-
-const isCommentatorScheduleEvent = (item: Pick<ScheduleItem, 'championship' | 'session'>) => {
-  const championship = item.championship.trim();
-  const session = item.session.trim();
-
-  const isLeMans24h =
-    championship.toLowerCase() === 'wec' &&
-    session === '94-я гонка "24 часа Ле-Мана"';
-
-  const isGtwcEuropeEndurance24h =
-    championship === 'ГТВЧ Европа (Эндуранс)' &&
-    session === 'Гонка (24 часа)';
-
-  return isLeMans24h || isGtwcEuropeEndurance24h;
+  window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
 };
 
 function App() {
   const [originalSchedule, setOriginalSchedule] = useState<ScheduleItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string|null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [scheduleRequestId, setScheduleRequestId] = useState(0);
   const [commentatorSchedule, setCommentatorSchedule] = useState<CommentatorScheduleData | null>(null);
   const [commentatorScheduleLoading, setCommentatorScheduleLoading] = useState(false);
   const [commentatorScheduleError, setCommentatorScheduleError] = useState<string | null>(null);
   const [weatherLookupMap, setWeatherLookupMap] = useState<Map<string, WeatherForecastPoint[]>>(new Map());
-  const [isLightTheme, setIsLightTheme] = useState(false);
-  const [useLocalTime, setUseLocalTime] = useState(false);
-  const [viewMode, setViewMode] = useState<'all' | 'byDay'>('all');
+  const { preferences, updatePreferences } = usePreferences();
+  const { isLightTheme, useLocalTime, viewMode, contentScale } = preferences;
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const [menuHeight, setMenuHeight] = useState<number>(0);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [appliedSeries, setAppliedSeries] = useState<string[]>([]);
-  const [tempSeries, setTempSeries] = useState<string[]>([]);
-  const [filterError, setFilterError] = useState<string | null>(null);
   const [appliedDays, setAppliedDays] = useState<string[]>([]);
-  const [tempDays, setTempDays] = useState<string[]>([]);
   const [appliedTracks, setAppliedTracks] = useState<string[]>([]);
-  const [tempTracks, setTempTracks] = useState<string[]>([]);
   const [appliedCommentators, setAppliedCommentators] = useState<string[]>([]);
-  const [tempCommentators, setTempCommentators] = useState<string[]>([]);
-  const [filterPage, setFilterPage] = useState<'series' | 'days' | 'tracks' | 'commentators'>('series');
-  const [contentScale, setContentScale] = useState(1);
   const [shownHiddenDays, setShownHiddenDays] = useState<Set<string>>(() => new Set());
-  const [zoomControlsHeight, setZoomControlsHeight] = useState(0);
-  const zoomControlsRef = useRef<HTMLDivElement | null>(null);
+  const [chromeHeight, setChromeHeight] = useState(0);
+  const chromeRef = useRef<HTMLDivElement | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  useBodyScrollLock(isFilterOpen);
+  useEffect(() => {
+    document.documentElement.dataset.theme = isLightTheme ? 'light' : 'dark';
+  }, [isLightTheme]);
 
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
     setError(null);
     fetch(CSV_URL)
@@ -265,20 +186,30 @@ function App() {
       })
       .then(text => {
         try {
-        const parsed = parseCSV(text);
+          const parsed = parseCSV(text);
           if (parsed.length === 0) {
             throw new Error('Данные не найдены');
           }
-          setOriginalSchedule(parsed);
-        } catch (error) {
-          setError(error instanceof Error ? error.message : 'Ошибка обработки данных');
+          if (!cancelled) setOriginalSchedule(parsed);
+        } catch (parseError) {
+          if (!cancelled) {
+            setError(parseError instanceof Error ? parseError.message : 'Ошибка обработки данных');
+          }
         }
       })
-      .catch(e => setError(e.message))
-      .finally(() => setLoading(false));
-  }, []);
+      .catch(e => {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Ошибка загрузки данных');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [scheduleRequestId]);
 
   useEffect(() => {
+    let cancelled = false;
     setCommentatorScheduleLoading(true);
     setCommentatorScheduleError(null);
 
@@ -293,16 +224,34 @@ function App() {
           if (parsed.times.length === 0 || parsed.rows.length === 0) {
             throw new Error('Расписание комментаторов не найдено');
           }
-          setCommentatorSchedule(parsed);
-        } catch (error) {
-          setCommentatorScheduleError(error instanceof Error ? error.message : 'Ошибка обработки расписания комментаторов');
+          if (!cancelled) setCommentatorSchedule(parsed);
+        } catch (parseError) {
+          if (!cancelled) {
+            setCommentatorScheduleError(
+              parseError instanceof Error
+                ? parseError.message
+                : 'Ошибка обработки расписания комментаторов'
+            );
+          }
         }
       })
-      .catch(e => setCommentatorScheduleError(e.message))
-      .finally(() => setCommentatorScheduleLoading(false));
+      .catch(e => {
+        if (!cancelled) {
+          setCommentatorScheduleError(
+            e instanceof Error ? e.message : 'Ошибка загрузки расписания комментаторов'
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCommentatorScheduleLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
     fetch(WEATHER_CACHE_URL)
       .then(r => {
         if (!r.ok) throw new Error('Ошибка загрузки прогноза погоды.');
@@ -310,25 +259,22 @@ function App() {
       })
       .then(text => {
         const parsed = parseWeatherCache(text);
-        setWeatherLookupMap(buildWeatherLookupMap(parsed.events));
+        if (!cancelled) setWeatherLookupMap(buildWeatherLookupMap(parsed.events));
       })
       .catch(() => {
-        setWeatherLookupMap(new Map());
+        if (!cancelled) setWeatherLookupMap(new Map());
       });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   // Мемоизация конвертированного расписания с фильтрацией по дате
   const convertedSchedule = useMemo(() => {
     let schedule = originalSchedule;
-    
-    // Оставляем только строки, где Shed = Истина/TRUE/✓/1 (или явно "истина")
-    schedule = schedule.filter(item => {
-      const shed = item.Shed?.trim() || '';
-      const isTrue =
-        parseBooleanFlag(shed) ||
-        shed.toLowerCase() === 'истина';
-      return isTrue;
-    });
+
+    // Оставляем только строки, где PC = Истина/TRUE/✓/1 (или явно "истина")
+    schedule = schedule.filter(item => isScheduleFlagTrue(item.PC));
 
     schedule = schedule.map(item => ({
       ...item,
@@ -339,12 +285,12 @@ function App() {
         stage: item.stage
       }))
     }));
-    
+
     // Конвертируем время, если нужно
     if (useLocalTime && schedule.length > 0) {
       schedule = schedule.map(convertFromGMT3ToLocal);
     }
-    
+
     // Фильтруем: оставляем только дни, которые равны или старше текущего дня,
     // а также события, начавшиеся вчера и продолжающиеся сегодня
     const now = new Date();
@@ -365,7 +311,6 @@ function App() {
   }, [useLocalTime, originalSchedule, weatherLookupMap]);
 
   const normalizeDateShort = useCallback((dateStr: string) => {
-    // Вход теперь всегда dd.mm.yyyy, нормализуем только к короткому виду dd.mm.yy
     const [d = '', m = '', y = ''] = dateStr.split('.');
     return `${d.padStart(2, '0')}.${m.padStart(2, '0')}.${y.slice(-2)}`;
   }, []);
@@ -403,11 +348,7 @@ function App() {
     normalizedSchedule.forEach(item => {
       if (item.date) set.add(item.date);
     });
-    return Array.from(set).sort((a, b) => {
-      const da = parseDate(a).getTime();
-      const db = parseDate(b).getTime();
-      return da - db;
-    });
+    return Array.from(set).sort((a, b) => parseDate(a).getTime() - parseDate(b).getTime());
   }, [normalizedSchedule]);
 
   // Все трассы (place) для фильтра по трассам
@@ -421,9 +362,7 @@ function App() {
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'ru'));
   }, [normalizedSchedule]);
 
-  const ORIGINAL_COMMENT = 'Оригинальная дорожка';
-
-  // Все комментаторы (Commentator1/2 или отсутствие как "Оригинальная дорожка") для фильтра по комментаторам
+  // Все комментаторы (Commentator1/2 или отсутствие как "Оригинальная дорожка")
   const commentatorsList = useMemo(() => {
     const set = new Set<string>();
     normalizedSchedule.forEach(item => {
@@ -431,126 +370,85 @@ function App() {
       const hasComm2 = !!item.Commentator2;
       if (hasComm1 && item.Commentator1) set.add(item.Commentator1);
       if (hasComm2 && item.Commentator2) set.add(item.Commentator2);
-      if (!hasComm1 && !hasComm2) set.add(ORIGINAL_COMMENT);
+      if (!hasComm1 && !hasComm2) set.add(ORIGINAL_COMMENTARY);
     });
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'ru'));
   }, [normalizedSchedule]);
 
+  const filterLists = useMemo<ScheduleFilters>(
+    () => ({
+      series: seriesList,
+      days: daysList,
+      tracks: tracksList,
+      commentators: commentatorsList,
+    }),
+    [seriesList, daysList, tracksList, commentatorsList]
+  );
+
+  const appliedFilters = useMemo<ScheduleFilters>(
+    () => ({
+      series: appliedSeries,
+      days: appliedDays,
+      tracks: appliedTracks,
+      commentators: appliedCommentators,
+    }),
+    [appliedSeries, appliedDays, appliedTracks, appliedCommentators]
+  );
+
   const activeFilterLabels = useMemo<ActiveFilterChip[]>(() => {
     const labels: ActiveFilterChip[] = [];
 
-    if (seriesList.length > 0 && appliedSeries.length > 0 && appliedSeries.length < seriesList.length) {
+    if (isFilterNarrowed(appliedSeries, seriesList)) {
       appliedSeries.forEach(series => {
-        labels.push({
-          key: `series-${series}`,
-          label: series,
-          type: 'series',
-          value: series
-        });
+        labels.push({ key: `series-${series}`, label: series, type: 'series', value: series });
       });
     }
 
-    if (daysList.length > 0 && appliedDays.length > 0 && appliedDays.length < daysList.length) {
+    if (isFilterNarrowed(appliedDays, daysList)) {
       appliedDays.forEach(day => {
         labels.push({
           key: `days-${day}`,
           label: `${day.slice(0, 2)}.${day.slice(3, 5)}.${day.slice(-2)}, ${getDayOfWeekFromDate(day)}`,
           type: 'days',
-          value: day
+          value: day,
         });
       });
     }
 
-    if (tracksList.length > 0 && appliedTracks.length > 0 && appliedTracks.length < tracksList.length) {
+    if (isFilterNarrowed(appliedTracks, tracksList)) {
       appliedTracks.forEach(track => {
-        labels.push({
-          key: `tracks-${track}`,
-          label: track,
-          type: 'tracks',
-          value: track
-        });
+        labels.push({ key: `tracks-${track}`, label: track, type: 'tracks', value: track });
       });
     }
 
-    if (
-      commentatorsList.length > 0 &&
-      appliedCommentators.length > 0 &&
-      appliedCommentators.length < commentatorsList.length
-    ) {
+    if (isFilterNarrowed(appliedCommentators, commentatorsList)) {
       appliedCommentators.forEach(commentator => {
         labels.push({
           key: `commentators-${commentator}`,
           label: commentator,
           type: 'commentators',
-          value: commentator
+          value: commentator,
         });
       });
     }
 
     return labels;
   }, [
-    seriesList,
     appliedSeries,
-    daysList,
+    seriesList,
     appliedDays,
-    tracksList,
+    daysList,
     appliedTracks,
+    tracksList,
+    appliedCommentators,
     commentatorsList,
-    appliedCommentators
   ]);
 
-  // Инициализируем выбранные серии, когда данные появились
-  useEffect(() => {
-    // Если применённых фильтров нет (всё расписание), отображаем всё без проставленных чекбоксов
-    if (seriesList.length > 0 && appliedSeries.length === 0) {
-      setAppliedSeries(seriesList); // показываем все серии в расписании
-      setTempSeries([]);            // при открытии поп-апа чекбоксы пустые
-    }
-    if (daysList.length > 0 && appliedDays.length === 0) {
-      setAppliedDays(daysList); // показываем все дни
-      setTempDays([]);          // при открытии поп-апа чекбоксы пустые
-    }
-    if (tracksList.length > 0 && appliedTracks.length === 0) {
-      setAppliedTracks(tracksList);
-      setTempTracks([]);
-    }
-    if (commentatorsList.length > 0 && appliedCommentators.length === 0) {
-      setAppliedCommentators(commentatorsList);
-      setTempCommentators([]);
-    }
-  }, [
-    seriesList, appliedSeries.length,
-    daysList, appliedDays.length,
-    tracksList, appliedTracks.length,
-    commentatorsList, appliedCommentators.length
-  ]);
-
-  // Применяем фильтр по сериям
-  const filteredSchedule = useMemo(() => {
-    const seriesSet = new Set(appliedSeries.length === 0 ? seriesList : appliedSeries);
-    const daysSet = new Set(appliedDays.length === 0 ? daysList : appliedDays);
-    const tracksSet = new Set(appliedTracks.length === 0 ? tracksList : appliedTracks);
-    const trackNoFilter = appliedTracks.length === 0 || appliedTracks.length === tracksList.length;
-    const commentatorsNoFilter = appliedCommentators.length === 0 || appliedCommentators.length === commentatorsList.length;
-    const commentatorsSet = new Set(appliedCommentators.length === 0 ? commentatorsList : appliedCommentators);
-    return normalizedSchedule.filter(
-      item => {
-        const matchSeries = seriesSet.has(item.championship);
-        const matchDay = daysSet.has(item.date);
-        const matchTrack = trackNoFilter
-          ? true // все трассы или фильтр не активен
-          : (item.place && tracksSet.has(item.place));
-        const hasComm1 = !!item.Commentator1;
-        const hasComm2 = !!item.Commentator2;
-        const matchCommentator =
-          commentatorsNoFilter ||
-          ((hasComm1 && commentatorsSet.has(item.Commentator1!)) ||
-           (hasComm2 && commentatorsSet.has(item.Commentator2!)) ||
-           (!hasComm1 && !hasComm2 && commentatorsSet.has(ORIGINAL_COMMENT)));
-        return matchSeries && matchDay && matchTrack && matchCommentator;
-      }
-    );
-  }, [normalizedSchedule, appliedSeries, appliedDays, appliedTracks, appliedCommentators, seriesList, daysList, tracksList, commentatorsList]);
+  // Пустой выбор означает отсутствие ограничения — инициализация списками не нужна.
+  const filteredSchedule = useMemo(
+    () => filterSchedule(normalizedSchedule, appliedFilters, filterLists),
+    [normalizedSchedule, appliedFilters, filterLists]
+  );
 
   const scheduleWithCarryover = useMemo<DisplayScheduleItem[]>(() => {
     const now = new Date();
@@ -577,6 +475,16 @@ function App() {
     return dates;
   }, [scheduleWithCarryover]);
 
+  const hiddenEventCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    scheduleWithCarryover.forEach(item => {
+      if (isScheduleItemHiddenByStatus(item)) {
+        counts[item.date] = (counts[item.date] || 0) + 1;
+      }
+    });
+    return counts;
+  }, [scheduleWithCarryover]);
+
   const displaySchedule = useMemo(
     () => scheduleWithCarryover.filter(
       item => !isScheduleItemHiddenByStatus(item) || shownHiddenDays.has(item.date)
@@ -590,11 +498,7 @@ function App() {
     scheduleWithCarryover.forEach(item => {
       if (item.date) set.add(item.date);
     });
-    return Array.from(set).sort((a, b) => {
-      const da = parseDate(a).getTime();
-      const db = parseDate(b).getTime();
-      return da - db;
-    });
+    return Array.from(set).sort((a, b) => parseDate(a).getTime() - parseDate(b).getTime());
   }, [scheduleWithCarryover]);
 
   const dayOptions: DayOption[] = useMemo(() => {
@@ -602,12 +506,11 @@ function App() {
       const dayName = getDayOfWeekFromDate(date);
       const shortLabel = DAY_SHORT_LABEL[dayName] || `${dayName.charAt(0).toUpperCase()}${dayName.slice(1, 2)}`;
       const [dayNumber = '', month = ''] = date.split('.');
-      const dayMonth = `${dayNumber}.${month}`;
       return {
         date,
         dayName,
         shortLabel,
-        dayNumber: dayMonth
+        dayNumber: `${dayNumber}.${month}`,
       };
     });
   }, [filteredDaysList]);
@@ -653,220 +556,107 @@ function App() {
     });
   }, [timeToMinutes]);
 
-  // Мемоизация обработчиков
   const handleToggleTheme = useCallback(() => {
-    setIsLightTheme(prev => !prev);
-  }, []);
+    updatePreferences(prev => ({ isLightTheme: !prev.isLightTheme }));
+  }, [updatePreferences]);
+
+  const handleSetTheme = useCallback((isLight: boolean) => {
+    updatePreferences({ isLightTheme: isLight });
+  }, [updatePreferences]);
 
   const handleToggleTime = useCallback((useLocal: boolean) => {
-    setUseLocalTime(useLocal);
-  }, []);
+    updatePreferences({ useLocalTime: useLocal });
+  }, [updatePreferences]);
 
-  const handleToggleViewMode = useCallback((mode: 'all' | 'byDay') => {
-    setViewMode(mode);
-  }, []);
+  const handleToggleViewMode = useCallback((mode: ViewMode) => {
+    updatePreferences({ viewMode: mode });
+  }, [updatePreferences]);
 
-  const handleMenuHeightChange = useCallback((height: number) => {
-    setMenuHeight(height);
-  }, []);
+  const showMenu = isScheduleReady(loading, error, originalSchedule);
 
-  const showMenu = !loading && !error && originalSchedule.length > 0;
-
-  useLayoutEffect(() => {
-    const el = zoomControlsRef.current;
-
+  useEffect(() => {
+    const el = chromeRef.current;
     if (!showMenu || !el) {
-      setZoomControlsHeight(0);
+      setChromeHeight(0);
       return;
     }
 
-    const update = () => setZoomControlsHeight(el.getBoundingClientRect().height);
+    const update = () => setChromeHeight(el.getBoundingClientRect().height);
     update();
 
+    if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(update);
     ro.observe(el);
-
     return () => ro.disconnect();
   }, [showMenu]);
 
   const handleOpenFilter = useCallback(() => {
-    // Если фильтр не активен (в расписании все серии/дни/трассы/комментаторы) — открываем с пустыми чекбоксами
-    const isAllSeries = appliedSeries.length === seriesList.length;
-    const isAllDays = appliedDays.length === daysList.length;
-    const isAllTracks = appliedTracks.length === tracksList.length;
-    const isAllCommentators = appliedCommentators.length === commentatorsList.length;
-    setTempSeries(isAllSeries ? [] : appliedSeries);
-    setTempDays(isAllDays ? [] : appliedDays);
-    setTempTracks(isAllTracks ? [] : appliedTracks);
-    setTempCommentators(isAllCommentators ? [] : appliedCommentators);
-    setFilterError(null);
-    setFilterPage('series');
     setIsFilterOpen(true);
-  }, [appliedSeries, seriesList, appliedDays, daysList, appliedTracks, tracksList, appliedCommentators, commentatorsList]);
+  }, []);
 
   const handleCloseFilter = useCallback(() => {
-    setTempSeries(appliedSeries); // возврат к применённому при закрытии крестом
-    setTempDays(appliedDays);
-    setTempTracks(appliedTracks);
-    setTempCommentators(appliedCommentators);
-    setFilterError(null);
     setIsFilterOpen(false);
-  }, [appliedSeries, appliedDays, appliedTracks, appliedCommentators]);
-
-  const handleToggleSeries = useCallback((series: string) => {
-    setTempSeries(prev => {
-      if (prev.includes(series)) {
-        return prev.filter(s => s !== series);
-      }
-      return [...prev, series];
-    });
   }, []);
 
-  const handleToggleAllSeries = useCallback(() => {
-    const allChecked = tempSeries.length === seriesList.length;
-    if (allChecked) {
-      setTempSeries([]);
-    } else {
-      setTempSeries(seriesList);
-    }
-  }, [tempSeries.length, seriesList]);
-
-  const handleToggleDay = useCallback((day: string) => {
-    setTempDays(prev => {
-      if (prev.includes(day)) {
-        return prev.filter(d => d !== day);
-      }
-      return [...prev, day];
-    });
-  }, []);
-
-  const handleToggleAllDays = useCallback(() => {
-    const allChecked = tempDays.length === daysList.length;
-    if (allChecked) {
-      setTempDays([]);
-    } else {
-      setTempDays(daysList);
-    }
-  }, [tempDays.length, daysList]);
-
-  const handleToggleTrack = useCallback((track: string) => {
-    setTempTracks(prev => {
-      if (prev.includes(track)) {
-        return prev.filter(t => t !== track);
-      }
-      return [...prev, track];
-    });
-  }, []);
-
-  const handleToggleAllTracks = useCallback(() => {
-    const allChecked = tempTracks.length === tracksList.length;
-    if (allChecked) {
-      setTempTracks([]);
-    } else {
-      setTempTracks(tracksList);
-    }
-  }, [tempTracks.length, tracksList]);
-
-  const handleToggleCommentator = useCallback((commentator: string) => {
-    setTempCommentators(prev => {
-      if (prev.includes(commentator)) {
-        return prev.filter(c => c !== commentator);
-      }
-      return [...prev, commentator];
-    });
-  }, []);
-
-  const handleToggleAllCommentators = useCallback(() => {
-    const allChecked = tempCommentators.length === commentatorsList.length;
-    if (allChecked) {
-      setTempCommentators([]);
-    } else {
-      setTempCommentators(commentatorsList);
-    }
-  }, [tempCommentators.length, commentatorsList]);
-
-  const handleApplyFilter = useCallback(() => {
-    const hasDays = tempDays.length > 0;
-    const hasSeries = tempSeries.length > 0;
-    const hasTracks = tempTracks.length > 0;
-    const hasCommentators = tempCommentators.length > 0;
-
-    if (!hasDays && !hasSeries && !hasTracks && !hasCommentators) {
-      setFilterError('Не выбрана ни одна серия');
-      return;
-    }
-
-    const nextSeries = hasSeries ? tempSeries : seriesList;
-    const nextDays = hasDays ? tempDays : daysList;
-    const nextTracks = hasTracks ? tempTracks : tracksList;
-    const nextCommentators = hasCommentators ? tempCommentators : commentatorsList;
-
-    setAppliedSeries(nextSeries);
-    setAppliedDays(nextDays);
-    setAppliedTracks(nextTracks);
-    setAppliedCommentators(nextCommentators);
-    setFilterError(null);
+  const handleApplyFilter = useCallback((next: ScheduleFilters) => {
+    setAppliedSeries(next.series);
+    setAppliedDays(next.days);
+    setAppliedTracks(next.tracks);
+    setAppliedCommentators(next.commentators);
     setIsFilterOpen(false);
     scrollToPageTop();
-  }, [tempSeries, tempDays, tempTracks, tempCommentators, daysList, seriesList, tracksList, commentatorsList]);
+  }, []);
 
   const handleResetFilter = useCallback(() => {
-    setAppliedSeries(seriesList); // вернуть все серии
-    setTempSeries([]);
+    setAppliedSeries(seriesList);
     setAppliedDays(daysList);
-    setTempDays([]);
     setAppliedTracks(tracksList);
-    setTempTracks([]);
     setAppliedCommentators(commentatorsList);
-    setTempCommentators([]);
-    setFilterError(null);
     setIsFilterOpen(false);
     scrollToPageTop();
   }, [seriesList, daysList, tracksList, commentatorsList]);
 
-  const removeFilterValue = useCallback((
-    type: 'series' | 'days' | 'tracks' | 'commentators',
-    value: string
-  ) => {
-    const removeValue = (current: string[], allValues: string[]) => {
-      const source = current.length === 0 ? allValues : current;
-      const next = source.filter(item => item !== value);
-      return next.length > 0 ? next : allValues;
-    };
+  const removeFilterValue = useCallback(
+    (type: ActiveFilterChip['type'], value: string) => {
+      if (type === 'series') {
+        setAppliedSeries(current => removeFilterValueFromSelection(current, seriesList, value));
+        return;
+      }
+      if (type === 'days') {
+        setAppliedDays(current => removeFilterValueFromSelection(current, daysList, value));
+        return;
+      }
+      if (type === 'tracks') {
+        setAppliedTracks(current => removeFilterValueFromSelection(current, tracksList, value));
+        return;
+      }
+      setAppliedCommentators(current => removeFilterValueFromSelection(current, commentatorsList, value));
+    },
+    [seriesList, daysList, tracksList, commentatorsList]
+  );
 
-    if (type === 'series') {
-      setAppliedSeries(current => removeValue(current, seriesList));
-      return;
-    }
-
-    if (type === 'days') {
-      setAppliedDays(current => removeValue(current, daysList));
-      return;
-    }
-
-    if (type === 'tracks') {
-      setAppliedTracks(current => removeValue(current, tracksList));
-      return;
-    }
-
-    setAppliedCommentators(current => removeValue(current, commentatorsList));
-  }, [seriesList, daysList, tracksList, commentatorsList]);
+  const updateScale = useCallback(
+    (updater: (scale: number) => number) => {
+      updatePreferences(prev => ({ contentScale: updater(prev.contentScale) }));
+    },
+    [updatePreferences]
+  );
 
   const handleZoomIn = useCallback(() => {
-    setContentScale(prev => Math.min(MAX_CONTENT_SCALE, Number((prev + CONTENT_SCALE_STEP).toFixed(2))));
-  }, []);
+    updateScale(prev => Math.min(MAX_CONTENT_SCALE, Number((prev + CONTENT_SCALE_STEP).toFixed(2))));
+  }, [updateScale]);
 
   const handleZoomOut = useCallback(() => {
-    setContentScale(prev => Math.max(MIN_CONTENT_SCALE, Number((prev - CONTENT_SCALE_STEP).toFixed(2))));
-  }, []);
+    updateScale(prev => Math.max(MIN_CONTENT_SCALE, Number((prev - CONTENT_SCALE_STEP).toFixed(2))));
+  }, [updateScale]);
 
   const handleZoomReset = useCallback(() => {
-    setContentScale(1);
-  }, []);
+    updatePreferences({ contentScale: 1 });
+  }, [updatePreferences]);
 
   const sliderVisible = viewMode === 'byDay' && dayOptions.length > 0;
   const selectedDayRows = useMemo(
-    () => selectedDay ? rowsByDate[selectedDay] || [] : [],
+    () => (selectedDay ? rowsByDate[selectedDay] || [] : []),
     [selectedDay, rowsByDate]
   );
   const sortedSelectedDayRows = useMemo(
@@ -881,17 +671,8 @@ function App() {
     });
   }, [byDay]);
   const selectedDayMeta = selectedDay ? dayOptions.find(d => d.date === selectedDay) : undefined;
-  const scaledDaySliderHeight = sliderVisible ? DAY_SLIDER_HEIGHT : 0;
-  const sliderTopOffset = Math.max(0, menuHeight - (sliderVisible ? DAY_SLIDER_OVERLAP : 0));
-  const menuOffsetValue = (menuHeight || 125) + scaledDaySliderHeight - (sliderVisible ? DAY_SLIDER_OVERLAP : 0);
-  const stickyDayHeaderTop = menuHeight;
-  const scheduleContainerStyle = {
-    '--menu-offset': `${menuOffsetValue}px`,
-    '--sticky-day-header-top': `${stickyDayHeaderTop}px`
-  } as React.CSSProperties;
-  const contentScalePercentLabel = `${Math.round(contentScale * 100)}%`;
   const scheduleContentStyle = { zoom: contentScale } as React.CSSProperties;
-  const appContainerStyle = { '--zoom-controls-offset': `${showMenu ? zoomControlsHeight + 24 : 0}px` } as React.CSSProperties;
+  const appContainerStyle = { '--chrome-height': `${chromeHeight}px` } as React.CSSProperties;
 
   const selectAdjacentDay = useCallback((direction: 1 | -1) => {
     if (viewMode !== 'byDay' || !selectedDay || dayOptions.length <= 1) return;
@@ -911,10 +692,7 @@ function App() {
     const touch = event.touches[0];
     if (!touch) return;
 
-    touchStartRef.current = {
-      x: touch.clientX,
-      y: touch.clientY
-    };
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
   }, [viewMode]);
 
   const handleScheduleTouchEnd = useCallback((event: React.TouchEvent<HTMLDivElement>) => {
@@ -948,8 +726,14 @@ function App() {
       }
       return next;
     });
-    scrollToPageTop({ fast: true });
   }, []);
+
+  const handleRetrySchedule = useCallback(() => {
+    setScheduleRequestId(id => id + 1);
+  }, []);
+
+  const hasNarrowedFilters = activeFilterLabels.length > 0;
+  const showEmptyState = !loading && !error && displaySchedule.length === 0;
 
   return (
     <div
@@ -960,351 +744,170 @@ function App() {
       onTouchCancel={handleScheduleTouchCancel}
     >
       {showMenu && (
-        <Menu
-          isLightTheme={isLightTheme}
-          onToggleTheme={handleToggleTheme}
-          useLocalTime={useLocalTime}
-          onToggleTime={handleToggleTime}
-          viewMode={viewMode}
-          onToggleViewMode={handleToggleViewMode}
-          onHeightChange={handleMenuHeightChange}
-          onOpenFilter={handleOpenFilter}
-          activeFilters={activeFilterLabels}
-          onRemoveActiveFilter={removeFilterValue}
-        />
-      )}
-      {showMenu && (
-        <div
-          ref={zoomControlsRef}
-          className={`zoom-controls ${isLightTheme ? 'zoom-controls--light' : 'zoom-controls--dark'}`}
-        >
-          <button
-            type="button"
-            className="zoom-controls__button"
-            onClick={handleZoomOut}
-            disabled={contentScale <= MIN_CONTENT_SCALE}
-            aria-label="Уменьшить масштаб"
-            title="Уменьшить масштаб"
-          >
-            -
-          </button>
-          <button
-            type="button"
-            className="zoom-controls__button zoom-controls__button--reset"
-            onClick={handleZoomReset}
-            disabled={contentScale === 1}
-            aria-label={`Сбросить масштаб до 100%. Текущий: ${contentScalePercentLabel}`}
-            title={contentScalePercentLabel}
-          >
-            {contentScalePercentLabel}
-          </button>
-          <button
-            type="button"
-            className="zoom-controls__button"
-            onClick={handleZoomIn}
-            disabled={contentScale >= MAX_CONTENT_SCALE}
-            aria-label="Увеличить масштаб"
-            title="Увеличить масштаб"
-          >
-            +
-          </button>
+        <div className="app-chrome" ref={chromeRef}>
+          <AppHeader
+            isLightTheme={isLightTheme}
+            onToggleTheme={handleToggleTheme}
+            useLocalTime={useLocalTime}
+            onToggleTime={handleToggleTime}
+            viewMode={viewMode}
+            onToggleViewMode={handleToggleViewMode}
+            onOpenFilter={handleOpenFilter}
+            onOpenSettings={() => setIsSettingsOpen(true)}
+            activeFilters={activeFilterLabels}
+            onRemoveActiveFilter={removeFilterValue}
+            onResetFilters={handleResetFilter}
+            contentScale={contentScale}
+            onZoomIn={handleZoomIn}
+            onZoomOut={handleZoomOut}
+            onZoomReset={handleZoomReset}
+          />
+          {sliderVisible && (
+            <DaySlider
+              days={dayOptions}
+              selectedDate={selectedDay}
+              onSelect={setSelectedDay}
+              isLightTheme={isLightTheme}
+            />
+          )}
         </div>
       )}
-      {showMenu && sliderVisible && (
-        <DaySlider
-          days={dayOptions}
-          selectedDate={selectedDay}
-          onSelect={setSelectedDay}
-          isLightTheme={isLightTheme}
-          topOffset={sliderTopOffset}
-        />
-      )}
-      <div
+
+      <main
         className={`schedule-container ${showMenu ? 'schedule-container--with-menu' : 'schedule-container--without-menu'}`}
-        style={scheduleContainerStyle}
       >
+        {showMenu && (
+          <div className="event-banner">
+            <EventLogo isLightTheme={isLightTheme} />
+          </div>
+        )}
         <div className="schedule-content-zoom" style={scheduleContentStyle}>
-          {loading && <div className={`loading-message ${isLightTheme ? 'loading-message--light' : 'loading-message--dark'}`}>BE ON EDGE IS COMING</div>}
-          {error && <div className="error-message">{error}</div>}
-          {!loading && !error && displaySchedule.length === 0 && (
-            <div className={`empty-message ${isLightTheme ? 'empty-message--light' : 'empty-message--dark'}`}>
-              {endedDays.size > 0 || cancelledDays.size > 0
-                ? 'Все подходящие события завершены или отменены. Покажите скрытые события в блоке нужного дня.'
-                : 'Упс! Ни одна гоночная серия не подходит для установленных отборов'}
+          {loading && (
+            <div className="loading-state" role="status" aria-live="polite">
+              <p className="loading-state__title">BE ON EDGE IS COMING</p>
+              <div className="skeleton-grid" aria-hidden="true">
+                {[0, 1, 2].map(index => (
+                  <div className="skeleton-card" key={index}>
+                    <span className="skeleton-card__time" />
+                    <span className="skeleton-card__line skeleton-card__line--short" />
+                    <span className="skeleton-card__line" />
+                    <span className="skeleton-card__line skeleton-card__line--medium" />
+                  </div>
+                ))}
+              </div>
             </div>
           )}
-          {viewMode === 'all' ? (
-            sortedDayEntries.map(([key, rows]) => {
-              const [date, day] = key.split('_');
-              const sortedRows = sortDayRows(rows as DisplayScheduleItem[]);
-              const hasEndedEvents = endedDays.has(date);
-              const hasCancelledEvents = cancelledDays.has(date);
-              const hasHiddenEvents = hasEndedEvents || hasCancelledEvents;
-              return (
-                <div
-                  className={`day-column ${hasHiddenEvents ? 'day-column--has-ended-toggle' : ''}`}
-                  key={key}
-                >
-                  <div className="day-header-sticky">
-                    <Header
-                      isLightTheme={isLightTheme}
-                      hasEndedEvents={hasEndedEvents}
-                      hasCancelledEvents={hasCancelledEvents}
-                      areEndedEventsShown={shownHiddenDays.has(date)}
-                      onToggleEndedEvents={() => handleToggleHiddenForDay(date)}
-                    >
-                      <DateDisplay date={date} isLightTheme={isLightTheme} />
-                      <DayOfWeekDisplay day={day} isLightTheme={isLightTheme} />
-                    </Header>
-                  </div>
-                  <div className="day-rows-container">
-                    {sortedRows.map((row, index) => {
-                      const rowKey = buildRowKey(row, index);
-                      return (
-                        <ScheduleRow
-                          key={rowKey}
-                          date={row.date}
-                          time={row.time}
-                          championship={row.championship}
-                          stage={row.stage}
-                          place={row.place}
-                          session={row.session}
-                          isLightTheme={isLightTheme}
-                          showPC={parseBooleanFlag(row.PC)}
-                          tgNumbers={getTgNumbers(row)}
-                          bcuNumbers={getBcuNumbers(row)}
-                          showRT={shouldShowRtIcon(row.RT)}
-                          ruTube={row.RuTube}
-                          videoLink={row.VideoLink}
-                          commentator1={row.Commentator1}
-                          commentator2={row.Commentator2}
-                          optionally={row.Optionally}
-                          duration={row.Duration}
-                          liveTiming={row.LiveTiming}
-                          spotter={row.Spotter}
-                          displayTime={row.displayTime}
-                          startedLabel={row.startedLabel}
-                          commentatorSchedule={isCommentatorScheduleEvent(row) ? commentatorSchedule : undefined}
-                          commentatorScheduleLoading={isCommentatorScheduleEvent(row) ? commentatorScheduleLoading : false}
-                          commentatorScheduleError={isCommentatorScheduleEvent(row) ? commentatorScheduleError : null}
-                          weatherForecast={row.weatherForecast}
-                          isEnded={isScheduleItemEnded(row)}
-                          isCancelled={isScheduleItemCancelled(row)}
-                          isLive={isScheduleItemLive(row)}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })
-          ) : (
-            <div className={`day-column ${selectedDayMeta && (endedDays.has(selectedDayMeta.date) || cancelledDays.has(selectedDayMeta.date)) ? 'day-column--has-ended-toggle' : ''}`}>
-              {selectedDayMeta && (endedDays.has(selectedDayMeta.date) || cancelledDays.has(selectedDayMeta.date)) && (
-                <div className="by-day-ended-toggle">
-                  <button
-                    type="button"
-                    className="header__ended-toggle"
-                    onClick={() => handleToggleHiddenForDay(selectedDayMeta.date)}
-                    aria-pressed={shownHiddenDays.has(selectedDayMeta.date)}
-                  >
-                    {getHiddenEventsToggleLabel(
-                      endedDays.has(selectedDayMeta.date),
-                      cancelledDays.has(selectedDayMeta.date),
-                      shownHiddenDays.has(selectedDayMeta.date)
-                    )}
-                  </button>
-                </div>
+
+          {error && (
+            <div className="error-state" role="alert">
+              <p className="error-message">{error}</p>
+              <button type="button" className="state-button" onClick={handleRetrySchedule}>
+                Повторить
+              </button>
+            </div>
+          )}
+
+          {showEmptyState && (
+            <div className="empty-state" role="status">
+              <p className="empty-message">
+                {endedDays.size > 0 || cancelledDays.size > 0
+                  ? 'Все подходящие события завершены или отменены. Покажите скрытые события в блоке нужного дня.'
+                  : 'Упс! Ни одна гоночная серия не подходит для установленных отборов'}
+              </p>
+              {hasNarrowedFilters && (
+                <button type="button" className="state-button" onClick={handleResetFilter}>
+                  Сбросить фильтры
+                </button>
               )}
-              <div className="day-rows-container">
-                {sortedSelectedDayRows.map((row, index) => {
-                  const rowKey = buildRowKey(row, index);
+            </div>
+          )}
+
+          {!loading && !error && displaySchedule.length > 0 && (
+            viewMode === 'all' ? (
+              <div className="schedule-grid">
+                {sortedDayEntries.map(([key, rows]) => {
+                  const [date, day] = key.split('_');
+                  const sortedRows = sortDayRows(rows as DisplayScheduleItem[]);
                   return (
-                    <ScheduleRow
-                      key={rowKey}
-                      date={row.date}
-                      time={row.time}
-                      championship={row.championship}
-                      stage={row.stage}
-                      place={row.place}
-                      session={row.session}
+                    <DaySection
+                      key={key}
+                      date={date}
+                      day={day}
+                      rows={sortedRows}
+                      hiddenCount={hiddenEventCounts[date] || 0}
+                      hasEndedEvents={endedDays.has(date)}
+                      hasCancelledEvents={cancelledDays.has(date)}
+                      areEndedEventsShown={shownHiddenDays.has(date)}
+                      onToggleHiddenEvents={() => handleToggleHiddenForDay(date)}
                       isLightTheme={isLightTheme}
-                      showPC={parseBooleanFlag(row.PC)}
-                      tgNumbers={getTgNumbers(row)}
-                      bcuNumbers={getBcuNumbers(row)}
-                      showRT={shouldShowRtIcon(row.RT)}
-                      ruTube={row.RuTube}
-                      videoLink={row.VideoLink}
-                      commentator1={row.Commentator1}
-                      commentator2={row.Commentator2}
-                      optionally={row.Optionally}
-                      duration={row.Duration}
-                      liveTiming={row.LiveTiming}
-                      spotter={row.Spotter}
-                      displayTime={row.displayTime}
-                      startedLabel={row.startedLabel}
-                      commentatorSchedule={isCommentatorScheduleEvent(row) ? commentatorSchedule : undefined}
-                      commentatorScheduleLoading={isCommentatorScheduleEvent(row) ? commentatorScheduleLoading : false}
-                      commentatorScheduleError={isCommentatorScheduleEvent(row) ? commentatorScheduleError : null}
-                      weatherForecast={row.weatherForecast}
-                      isEnded={isScheduleItemEnded(row)}
-                      isCancelled={isScheduleItemCancelled(row)}
-                      isLive={isScheduleItemLive(row)}
+                      commentatorSchedule={commentatorSchedule}
+                      commentatorScheduleLoading={commentatorScheduleLoading}
+                      commentatorScheduleError={commentatorScheduleError}
                     />
                   );
                 })}
               </div>
-            </div>
+            ) : (
+              selectedDayMeta && (
+                <div className="schedule-single">
+                  <DaySection
+                    single
+                    date={selectedDayMeta.date}
+                    day={selectedDayMeta.dayName}
+                    rows={sortedSelectedDayRows}
+                    hiddenCount={hiddenEventCounts[selectedDayMeta.date] || 0}
+                    hasEndedEvents={endedDays.has(selectedDayMeta.date)}
+                    hasCancelledEvents={cancelledDays.has(selectedDayMeta.date)}
+                    areEndedEventsShown={shownHiddenDays.has(selectedDayMeta.date)}
+                    onToggleHiddenEvents={() => handleToggleHiddenForDay(selectedDayMeta.date)}
+                    isLightTheme={isLightTheme}
+                    commentatorSchedule={commentatorSchedule}
+                    commentatorScheduleLoading={commentatorScheduleLoading}
+                    commentatorScheduleError={commentatorScheduleError}
+                  />
+                </div>
+              )
+            )
           )}
         </div>
-      </div>
-      {isFilterOpen && (
-        <div className="filter-overlay">
-          <div className="filter-modal">
-            <div className="filter-modal__header">
-              <h3>Фильтры</h3>
-              <button className="filter-close" aria-label="Закрыть" onClick={handleCloseFilter}>✕</button>
-            </div>
-            <div className="filter-tabs">
-              <button
-                className={`filter-tab ${filterPage === 'series' ? 'filter-tab--active' : ''}`}
-                onClick={() => setFilterPage('series')}
-              >
-                Серии
-              </button>
-              <button
-                className={`filter-tab ${filterPage === 'days' ? 'filter-tab--active' : ''}`}
-                onClick={() => setFilterPage('days')}
-              >
-                Дни
-              </button>
-              <button
-                className={`filter-tab ${filterPage === 'tracks' ? 'filter-tab--active' : ''}`}
-                onClick={() => setFilterPage('tracks')}
-              >
-                Трассы
-              </button>
-              <button
-                className={`filter-tab ${filterPage === 'commentators' ? 'filter-tab--active' : ''}`}
-                onClick={() => setFilterPage('commentators')}
-              >
-                Комментаторы
-              </button>
-            </div>
-            <div className="filter-modal__list">
-              {filterPage === 'series' && (
-                <>
-                  <label className="filter-item filter-item--all">
-                    <input
-                      type="checkbox"
-                      checked={tempSeries.length === seriesList.length && seriesList.length > 0}
-                      onChange={handleToggleAllSeries}
-                    />
-                    <span className="filter-item__all-text">Все серии</span>
-                  </label>
-                  {seriesList.map(series => {
-                    const checked = tempSeries.includes(series);
-                    const isPriority = PRIORITY_SERIES.includes(series);
-                    return (
-                      <label
-                        key={series}
-                        className={`filter-item ${isPriority ? 'filter-item--priority' : ''}`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => handleToggleSeries(series)}
-                        />
-                        <span>{series}</span>
-                      </label>
-                    );
-                  })}
-                </>
-              )}
-              {filterPage === 'days' && (
-                <>
-                  <label className="filter-item filter-item--all">
-                    <input
-                      type="checkbox"
-                      checked={tempDays.length === daysList.length && daysList.length > 0}
-                      onChange={handleToggleAllDays}
-                    />
-                    <span className="filter-item__all-text">Все дни</span>
-                  </label>
-                  {daysList.map(day => {
-                    const checked = tempDays.includes(day);
-                    const dayLabel = `${day.slice(0, 2)}.${day.slice(3, 5)}.${day.slice(-2)}, ${getDayOfWeekFromDate(day)}`;
-                    return (
-                      <label key={day} className="filter-item">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => handleToggleDay(day)}
-                        />
-                        <span>{dayLabel}</span>
-                      </label>
-                    );
-                  })}
-                </>
-              )}
-              {filterPage === 'tracks' && (
-                <>
-                  <label className="filter-item filter-item--all">
-                    <input
-                      type="checkbox"
-                      checked={tempTracks.length === tracksList.length && tracksList.length > 0}
-                      onChange={handleToggleAllTracks}
-                    />
-                    <span className="filter-item__all-text">Все трассы</span>
-                  </label>
-                  {tracksList.map(track => {
-                    const checked = tempTracks.includes(track);
-                    return (
-                      <label key={track} className="filter-item">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => handleToggleTrack(track)}
-                        />
-                        <span>{track}</span>
-                      </label>
-                    );
-                  })}
-                </>
-              )}
-              {filterPage === 'commentators' && (
-                <>
-                  <label className="filter-item filter-item--all">
-                    <input
-                      type="checkbox"
-                      checked={tempCommentators.length === commentatorsList.length && commentatorsList.length > 0}
-                      onChange={handleToggleAllCommentators}
-                    />
-                    <span className="filter-item__all-text">Все комментаторы</span>
-                  </label>
-                  {commentatorsList.map(comm => {
-                    const checked = tempCommentators.includes(comm);
-                    return (
-                      <label key={comm} className="filter-item">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => handleToggleCommentator(comm)}
-                        />
-                        <span>{comm}</span>
-                      </label>
-                    );
-                  })}
-                </>
-              )}
-            </div>
-            {filterError && <div className="filter-error">{filterError}</div>}
-            <div className="filter-modal__footer">
-              <button className="filter-ok" onClick={handleApplyFilter}>OK</button>
-              <button className="filter-reset" onClick={handleResetFilter}>Сброс</button>
-            </div>
-          </div>
-        </div>
+      </main>
+
+      {showMenu && (
+        <>
+          <BottomNav
+            viewMode={viewMode}
+            onSelectView={handleToggleViewMode}
+            activeFilterCount={activeFilterLabels.length}
+            onOpenFilter={handleOpenFilter}
+            onOpenSettings={() => setIsSettingsOpen(true)}
+          />
+
+          {isSettingsOpen && (
+            <SettingsSheet
+              isLightTheme={isLightTheme}
+              useLocalTime={useLocalTime}
+              onToggleTime={handleToggleTime}
+              onSetTheme={handleSetTheme}
+              contentScale={contentScale}
+              onZoomIn={handleZoomIn}
+              onZoomOut={handleZoomOut}
+              onZoomReset={handleZoomReset}
+              onClose={() => setIsSettingsOpen(false)}
+            />
+          )}
+
+          {isFilterOpen && (
+            <FilterPanel
+              isLightTheme={isLightTheme}
+              lists={filterLists}
+              appliedFilters={appliedFilters}
+              previewItems={normalizedSchedule}
+              onApply={handleApplyFilter}
+              onReset={handleResetFilter}
+              onClose={handleCloseFilter}
+            />
+          )}
+        </>
       )}
     </div>
   );

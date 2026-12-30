@@ -59,6 +59,7 @@ const CalendarIcon: React.FC<CalendarIconProps> = ({
         fontSize={fontSize}
         fontWeight="700"
         fontFamily="Arial, sans-serif"
+        letterSpacing="-0.3"
       >
         {letter}
       </text>

@@ -1,7 +1,6 @@
 import { WeatherForecastPoint } from './weather';
 
 export interface ScheduleItem {
-  Shed?: string;     // флаг "запланировано" (опционально)
   Live?: string;     // флаг "в эфире" (опционально)
   Ended?: string;    // флаг "завершено" (опционально)
   Delay?: string;    // флаг "задержка" (опционально)
@@ -13,13 +12,10 @@ export interface ScheduleItem {
   stage?: string;
   place: string;
   session: string;
-  PC?: string;  // флажок для иконки монитора
-  TG1?: string; // флажок для иконки телеграмма 1
-  TG2?: string; // флажок для иконки телеграмма 2
-  TG3?: string; // флажок для иконки телеграмма 3
-  BCU1?: string; // флажок для иконки телевизора 1
-  BCU2?: string; // флажок для иконки телевизора 2
-  BCU3?: string; // флажок для иконки телевизора 3
+  PC?: string;  // флаг публикации события и иконки монитора
+  Channel0?: string; // общий флаг для Telegram 1 и BCU1
+  Channel1?: string; // общий флаг для Telegram 2 и BCU2
+  Channel2?: string; // общий флаг для Telegram 3 и BCU3
   RT?: string; // флаг или значение для RT
   Commentator1?: string; // первый комментатор
   Commentator2?: string; // второй комментатор
@@ -30,6 +26,12 @@ export interface ScheduleItem {
   VideoLink?: string; // ссылка для иконки VK (опционально)
   Spotter?: string; // ссылка на spotter (опционально)
   weatherForecast?: WeatherForecastPoint[];
+}
+
+export interface DisplayScheduleItem extends ScheduleItem {
+  displayTime?: string;
+  startedLabel?: string;
+  isCarryover?: boolean;
 }
 
 export interface CommentatorScheduleRow {

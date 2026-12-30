@@ -3,7 +3,6 @@ import { normalizeTime } from './timeUtils';
 import { getDayOfWeekFromDate } from './dateUtils';
 
 const HEADER_MAP: Record<string, keyof ScheduleItem> = {
-  shed: 'Shed',
   live: 'Live',
   ended: 'Ended',
   delay: 'Delay',
@@ -16,12 +15,9 @@ const HEADER_MAP: Record<string, keyof ScheduleItem> = {
   place: 'place',
   session: 'session',
   pc: 'PC',
-  tg1: 'TG1',
-  tg2: 'TG2',
-  tg3: 'TG3',
-  bcu1: 'BCU1',
-  bcu2: 'BCU2',
-  bcu3: 'BCU3',
+  '0': 'Channel0',
+  '1': 'Channel1',
+  '2': 'Channel2',
   rt: 'RT',
   commentator1: 'Commentator1',
   commentator2: 'Commentator2',

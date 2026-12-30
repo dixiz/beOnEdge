@@ -1,0 +1,30 @@
+.donation-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.donation-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-decoration: none;
+  transition: border-color 160ms ease, color 160ms ease, background-color 160ms ease;
+}
+
+.donation-button:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent-text);
+  background: var(--color-surface-3);
+}

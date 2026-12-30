@@ -3,11 +3,12 @@ import './Commentator.css';
 
 interface CommentatorProps {
   name: string;
+  isFallback?: boolean;
 }
 
-const Commentator: React.FC<CommentatorProps> = ({ name }) => {
+const Commentator: React.FC<CommentatorProps> = ({ name, isFallback = false }) => {
   return (
-    <div className="commentator">
+    <div className={`commentator ${isFallback ? 'commentator--fallback' : ''}`}>
       <div className="commentator-icon">
         <svg
           width="16"

@@ -1,0 +1,21 @@
+.day-section {
+  min-width: 0;
+}
+
+.day-section__header {
+  position: sticky;
+  top: var(--chrome-height, 0px);
+  z-index: 900;
+  padding: 8px 0 10px;
+  background: var(--color-bg);
+}
+
+.day-section__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.day-section--single .day-section__header {
+  padding-top: 4px;
+}

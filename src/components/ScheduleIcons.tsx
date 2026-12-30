@@ -76,6 +76,8 @@ const ScheduleIcons: React.FC<ScheduleIconsProps> = ({
             href={pcHref}
             target="_blank"
             rel="noreferrer noopener"
+            aria-label="Смотреть на VK"
+            title="VK"
           >
             <div className="icon-wrapper icon-wrapper--pc">
               <svg
@@ -115,6 +117,8 @@ const ScheduleIcons: React.FC<ScheduleIconsProps> = ({
               href={getTgLink(number)}
               target="_blank"
               rel="noreferrer noopener"
+              aria-label={`Смотреть в Telegram, канал ${number}`}
+              title={`Telegram ${number}`}
             >
               <div className="icon-wrapper icon-wrapper--tg icon-wrapper--with-number">
                 <svg
@@ -146,6 +150,8 @@ const ScheduleIcons: React.FC<ScheduleIconsProps> = ({
               href={BCU_LINK}
               target="_blank"
               rel="noreferrer noopener"
+              aria-label={`Смотреть на BCU Media, канал ${number}`}
+              title={`BCU Media ${number}`}
             >
               <div className="icon-wrapper icon-wrapper--bcu icon-wrapper--with-number">
                 <svg

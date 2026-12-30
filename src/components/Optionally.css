@@ -2,9 +2,9 @@
   border: 1px solid rgba(255, 214, 0, 0.42);
   border-left: 3px solid #FFD600;
   border-radius: 0;
-  padding: clamp(8px, 1.5vw, 12px) clamp(12px, 2vw, 16px);
+  padding: clamp(10px, 1.5vw, 14px) clamp(14px, 2vw, 18px);
   margin-top: 12px;
-  font-size: clamp(14px, 2vw, 16px);
+  font-size: clamp(16px, 2vw, 18px);
   font-weight: 700;
   color: #FFD600;
   line-height: 1.3;
