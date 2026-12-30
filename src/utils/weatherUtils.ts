@@ -80,9 +80,37 @@ export const getWeatherDescription = (code: number): string => {
   return 'Погода';
 };
 
-export const formatWeatherTooltip = (point: WeatherForecastPoint): string => {
+export type ParsedForecastTime = {
+  date: string;
+  time: string;
+};
+
+const pad2 = (value: number): string => String(value).padStart(2, '0');
+
+export const parseForecastTime = (value: string): ParsedForecastTime => {
+  const isoMatch = value.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (isoMatch) {
+    const [, , month, day, hours, minutes] = isoMatch;
+    return { date: `${day}.${month}`, time: `${hours}:${minutes}` };
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return { date: '', time: value };
+  }
+
+  return {
+    date: `${pad2(date.getUTCDate())}.${pad2(date.getUTCMonth() + 1)}`,
+    time: `${pad2(date.getUTCHours())}:${pad2(date.getUTCMinutes())}`
+  };
+};
+
+export const formatWeatherDetails = (point: WeatherForecastPoint): string => {
   const temp = Math.round(point.temperature_2m);
   const wind = Math.round(point.wind_speed_10m);
   const precip = point.precipitation.toFixed(1).replace(/\.0$/, '');
-  return `${getWeatherDescription(point.weather_code)} · ${temp}°C · ветер ${wind} км/ч · осадки ${precip} мм · влажность ${Math.round(point.relative_humidity_2m)}%`;
+  return `${temp}°C · ветер ${wind} км/ч · осадки ${precip} мм · влажность ${Math.round(point.relative_humidity_2m)}%`;
 };
+
+export const formatWeatherTooltip = (point: WeatherForecastPoint): string =>
+  `${getWeatherDescription(point.weather_code)} · ${formatWeatherDetails(point)}`;

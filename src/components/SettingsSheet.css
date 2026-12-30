@@ -1,0 +1,46 @@
+.settings-sheet__body {
+  gap: 18px;
+}
+
+.settings-sheet__section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-sheet__label {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+}
+
+.settings-sheet__section .segmented {
+  display: grid;
+  width: 100%;
+}
+
+.settings-sheet__section .segmented__label {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.settings-sheet__section .donation-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.settings-sheet__section .donation-button {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+.settings-sheet__note {
+  margin: 0;
+  padding-top: 4px;
+  color: var(--color-text-dim);
+  font-size: 14px;
+  line-height: 1.4;
+}

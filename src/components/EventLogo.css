@@ -21,7 +21,7 @@
 }
 
 .event-logo__img {
-  width: clamp(100px, 34vw, 280px);
+  width: clamp(102px, 34vw, 282px);
   max-width: 100%;
   height: auto;
   max-height: 72px;
@@ -58,7 +58,7 @@
 }
 
 .event-logo__line1 {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 800;
   letter-spacing: 0.2px;
   white-space: nowrap;
@@ -68,7 +68,7 @@
 
 .event-logo__line2 {
   margin-top: 2px;
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 900;
   letter-spacing: 0.2px;
   white-space: nowrap;
@@ -78,6 +78,6 @@
 
 .event-logo__text--compact .event-logo__line1,
 .event-logo__text--compact .event-logo__line2 {
-  font-size: 22px;
+  font-size: 24px;
 }
 

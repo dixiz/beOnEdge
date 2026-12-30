@@ -1,5 +1,5 @@
 import React from 'react';
-import './Menu.css';
+import './DonationButtons.css';
 
 const ODA_LINK = 'http://be-on-edge.oda.digital/';
 const DONATE_LINK = 'https://www.donationalerts.com/r/be_on_edge';
