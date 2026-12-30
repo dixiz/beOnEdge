@@ -1,4 +1,5 @@
 import React from 'react';
+import { normalizeExternalUrl } from '../utils/urlUtils';
 import './ScheduleIcons.css';
 
 interface ScheduleIconsProps {
@@ -28,9 +29,9 @@ const ScheduleIcons: React.FC<ScheduleIconsProps> = ({
   const hasPC = showPC;
   const hasTG = tgNumbers.length > 0;
   const hasBCU = bcuNumbers.length > 0;
-  const trimmedRtLink = rtLink?.trim();
+  const normalizedRtLink = normalizeExternalUrl(rtLink);
   const hasRT = showRT;
-  const hasRtLink = !!trimmedRtLink && trimmedRtLink.toLowerCase() !== 'нет';
+  const hasRtLink = !!normalizedRtLink;
   const iconCount = (hasPC ? 1 : 0) + tgNumbers.length + bcuNumbers.length + (hasRT ? 1 : 0);
   const baseIconCount = iconCount - (hasRT ? 1 : 0);
   const rtOnNextRow = hasRT && baseIconCount >= 3;
@@ -46,11 +47,7 @@ const ScheduleIcons: React.FC<ScheduleIconsProps> = ({
   }
 
   const PC_LINK = 'https://vk.com/be_on_edge';
-  const trimmedVideoLink = videoLink?.trim();
-  const pcHref =
-    trimmedVideoLink && trimmedVideoLink.toLowerCase() !== 'нет'
-      ? trimmedVideoLink
-      : PC_LINK;
+  const pcHref = normalizeExternalUrl(videoLink) ?? PC_LINK;
   const BCU_LINK = 'https://bcumedia.su/';
 
   const getTgLink = (number: number) => {
@@ -181,7 +178,7 @@ const ScheduleIcons: React.FC<ScheduleIconsProps> = ({
         hasRtLink ? (
           <a
             className={`icon-link icon-link--rt ${rtOnNextRow ? 'icon-link--rt-bottom' : ''}`}
-            href={trimmedRtLink}
+            href={normalizedRtLink ?? undefined}
             target="_blank"
             rel="noreferrer noopener"
             title="RuTube"

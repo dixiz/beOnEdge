@@ -10,6 +10,7 @@ import Modal from './ui/Modal';
 import { normalizeTime } from '../utils/timeUtils';
 import { generateGoogleCalendarUrl, downloadICalendarFile } from '../utils/calendarUtils';
 import { formatChampionship, formatStage } from '../utils/textUtils';
+import { normalizeExternalUrl } from '../utils/urlUtils';
 import { CommentatorScheduleData, ScheduleItem } from '../types/schedule';
 import { WeatherForecastPoint } from '../types/weather';
 import WeatherBadge from './WeatherBadge';
@@ -130,28 +131,18 @@ const ScheduleRow: React.FC<ScheduleRowProps> = ({
     downloadICalendarFile(scheduleItem);
   }, [scheduleItem]);
 
-  const liveTimingUrl = useMemo(() => {
-    const trimmed = liveTiming?.trim();
-    if (!trimmed) return null;
-    if (trimmed.toLowerCase() === 'нет') return null;
-    return trimmed;
-  }, [liveTiming]);
+  const liveTimingUrl = useMemo(() => normalizeExternalUrl(liveTiming), [liveTiming]);
 
   const handleOpenLiveTiming = useCallback(() => {
     if (!liveTimingUrl) return;
-    window.open(liveTimingUrl, '_blank');
+    window.open(liveTimingUrl, '_blank', 'noopener,noreferrer');
   }, [liveTimingUrl]);
 
-  const spotterUrl = useMemo(() => {
-    const trimmed = spotter?.trim();
-    if (!trimmed) return null;
-    if (trimmed.toLowerCase() === 'нет') return null;
-    return trimmed;
-  }, [spotter]);
+  const spotterUrl = useMemo(() => normalizeExternalUrl(spotter), [spotter]);
 
   const handleOpenSpotter = useCallback(() => {
     if (!spotterUrl) return;
-    window.open(spotterUrl, '_blank');
+    window.open(spotterUrl, '_blank', 'noopener,noreferrer');
   }, [spotterUrl]);
 
   const shouldShowCommentatorSchedule =

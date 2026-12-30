@@ -169,7 +169,6 @@ function App() {
   const [shownHiddenDays, setShownHiddenDays] = useState<Set<string>>(() => new Set());
   const [chromeHeight, setChromeHeight] = useState(0);
   const chromeRef = useRef<HTMLDivElement | null>(null);
-  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = isLightTheme ? 'light' : 'dark';
@@ -674,48 +673,6 @@ function App() {
   const scheduleContentStyle = { zoom: contentScale } as React.CSSProperties;
   const appContainerStyle = { '--chrome-height': `${chromeHeight}px` } as React.CSSProperties;
 
-  const selectAdjacentDay = useCallback((direction: 1 | -1) => {
-    if (viewMode !== 'byDay' || !selectedDay || dayOptions.length <= 1) return;
-
-    const currentIndex = dayOptions.findIndex(day => day.date === selectedDay);
-    if (currentIndex < 0) return;
-
-    const nextIndex = currentIndex + direction;
-    if (nextIndex < 0 || nextIndex >= dayOptions.length) return;
-
-    setSelectedDay(dayOptions[nextIndex].date);
-  }, [viewMode, selectedDay, dayOptions]);
-
-  const handleScheduleTouchStart = useCallback((event: React.TouchEvent<HTMLDivElement>) => {
-    if (viewMode !== 'byDay' || window.innerWidth > 720) return;
-
-    const touch = event.touches[0];
-    if (!touch) return;
-
-    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
-  }, [viewMode]);
-
-  const handleScheduleTouchEnd = useCallback((event: React.TouchEvent<HTMLDivElement>) => {
-    if (viewMode !== 'byDay' || window.innerWidth > 720 || !touchStartRef.current) return;
-
-    const touch = event.changedTouches[0];
-    if (!touch) return;
-
-    const deltaX = touch.clientX - touchStartRef.current.x;
-    const deltaY = touch.clientY - touchStartRef.current.y;
-    touchStartRef.current = null;
-
-    const minSwipeDistance = 50;
-    const isHorizontalSwipe = Math.abs(deltaX) > minSwipeDistance && Math.abs(deltaX) > Math.abs(deltaY) * 1.4;
-    if (!isHorizontalSwipe) return;
-
-    selectAdjacentDay(deltaX < 0 ? 1 : -1);
-  }, [viewMode, selectAdjacentDay]);
-
-  const handleScheduleTouchCancel = useCallback(() => {
-    touchStartRef.current = null;
-  }, []);
-
   const handleToggleHiddenForDay = useCallback((date: string) => {
     setShownHiddenDays(current => {
       const next = new Set(current);
@@ -739,9 +696,6 @@ function App() {
     <div
       className={`app-container ${isLightTheme ? 'app-container--light' : 'app-container--dark'}`}
       style={appContainerStyle}
-      onTouchStart={handleScheduleTouchStart}
-      onTouchEnd={handleScheduleTouchEnd}
-      onTouchCancel={handleScheduleTouchCancel}
     >
       {showMenu && (
         <div className="app-chrome" ref={chromeRef}>

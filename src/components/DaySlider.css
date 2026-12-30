@@ -78,26 +78,11 @@
   .day-slider__track {
     gap: 6px;
     padding-bottom: 4px;
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-accent) transparent;
+    scrollbar-width: none;
   }
 
   .day-slider__track::-webkit-scrollbar {
-    height: 6px;
-    display: block;
-  }
-
-  .day-slider__track::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .day-slider__track::-webkit-scrollbar-thumb {
-    border-radius: 999px;
-    background: var(--color-accent);
-  }
-
-  .day-slider__track::-webkit-scrollbar-thumb:hover {
-    background: var(--color-accent-text);
+    display: none;
   }
 
   .day-slider__item {
