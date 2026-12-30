@@ -1,14 +1,14 @@
 {
   "files": {
-    "main.css": "./static/css/main.43695e9b.css",
-    "main.js": "./static/js/main.7d651618.js",
+    "main.css": "./static/css/main.42e9f709.css",
+    "main.js": "./static/js/main.98a2d3d8.js",
     "static/media/indy500.png": "./static/media/indy500.ee810f0eb1855e37919c.png",
     "index.html": "./index.html",
-    "main.43695e9b.css.map": "./static/css/main.43695e9b.css.map",
-    "main.7d651618.js.map": "./static/js/main.7d651618.js.map"
+    "main.42e9f709.css.map": "./static/css/main.42e9f709.css.map",
+    "main.98a2d3d8.js.map": "./static/js/main.98a2d3d8.js.map"
   },
   "entrypoints": [
-    "static/css/main.43695e9b.css",
-    "static/js/main.7d651618.js"
+    "static/css/main.42e9f709.css",
+    "static/js/main.98a2d3d8.js"
   ]
 }
