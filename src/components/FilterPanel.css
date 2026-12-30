@@ -278,13 +278,52 @@
   opacity: 0.45;
 }
 
+@media (max-width: 1023px) {
+  .filter-panel__tab {
+    font-size: 13px;
+  }
+
+  .filter-panel__counter {
+    font-size: 13px;
+  }
+
+  .filter-panel__search input {
+    font-size: 15px;
+  }
+
+  .filter-option {
+    font-size: 15px;
+  }
+
+  .filter-option__count {
+    font-size: 12px;
+  }
+
+  .filter-option__tag {
+    font-size: 10px;
+  }
+
+  .filter-panel__empty {
+    font-size: 14px;
+  }
+
+  .filter-panel__hint {
+    font-size: 13px;
+  }
+
+  .filter-panel__reset,
+  .filter-panel__apply {
+    font-size: 15px;
+  }
+}
+
 @media (max-width: 480px) {
   .filter-panel__tabs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .filter-panel__tab {
-    font-size: 16px;
+    font-size: 14px;
   }
 
   .filter-panel__search {

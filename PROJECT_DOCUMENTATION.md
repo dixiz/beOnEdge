@@ -24,7 +24,7 @@
 2. Приложение параллельно запрашивает: `CSV_URL`, `COMMENTATOR_SCHEDULE_CSV_URL`, `WEATHER_CACHE_URL`.
 3. Пока данные грузятся — скелетон загрузки; при ошибке CSV — сообщение и кнопка «Повторить».
 4. Пользователь выбирает **МСК** или **Мой пояс** (шапка на десктопе, «Настройки» на мобильном).
-5. Пользователь выбирает **Все дни** или **По дням** (шапка или нижняя навигация; на мобильном — свайп между днями в режиме «По дням»).
+5. Пользователь выбирает **Все дни** или **По дням** (шапка или нижняя навигация; выбор дня в режиме «По дням» — только нажатием на элемент ленты дней).
 6. Пользователь открывает **Фильтры** (модальная панель), выбирает значения по категориям серии / дни / трассы / комментаторы и применяет; при необходимости снимает отдельные значения через плашки активных фильтров.
 7. Пользователь просматривает карточки: время, статус, этап/трассу, сессию, комментаторов, «Важно», погоду, кнопки календарей, live timing, spotter guide и блок «Где смотреть».
 8. Для отдельных событий (24h Le Mans / GTWEC) доступно **Расписание комментаторов** в модальном окне.
@@ -466,7 +466,7 @@ CommentatorScheduleData { times: string[]; rows: CommentatorScheduleRow[] }
 
 Производные значения (`useMemo`): `convertedSchedule`, `normalizedSchedule`, `seriesList`, `daysList`, `tracksList`, `commentatorsList`, `filterLists`, `appliedFilters`, `activeFilterLabels`, `filteredSchedule`, `scheduleWithCarryover`, `endedDays`, `cancelledDays`, `hiddenEventCounts`, `displaySchedule`, `filteredDaysList`, `dayOptions`, `byDay`, `rowsByDate`, `selectedDayRows`, `sortedSelectedDayRows`, `sortedDayEntries`.
 
-Обработчики: тема (`handleToggleTheme`, `handleSetTheme`), время (`handleToggleTime`), режим (`handleToggleViewMode`), фильтры (`handleOpenFilter`, `handleCloseFilter`, `handleApplyFilter`, `handleResetFilter`, `removeFilterValue`), масштаб (`handleZoomIn`, `handleZoomOut`, `handleZoomReset`), свайп (`handleScheduleTouchStart/End/Cancel`, `selectAdjacentDay`), скрытые события (`handleToggleHiddenForDay`), повтор загрузки (`handleRetrySchedule`).
+Обработчики: тема (`handleToggleTheme`, `handleSetTheme`), время (`handleToggleTime`), режим (`handleToggleViewMode`), фильтры (`handleOpenFilter`, `handleCloseFilter`, `handleApplyFilter`, `handleResetFilter`, `removeFilterValue`), масштаб (`handleZoomIn`, `handleZoomOut`, `handleZoomReset`), скрытые события (`handleToggleHiddenForDay`), повтор загрузки (`handleRetrySchedule`).
 
 ---
 
@@ -523,9 +523,9 @@ Props: `isLightTheme`, `lists`, `appliedFilters`, `previewItems` (`normalizedSch
 
 - `DaySlider` в липкой шапке под `AppHeader` (не `fixed`, а часть `.app-chrome`).
 - Одна колонка `.schedule-single` с `DaySection single` для `selectedDay`.
-- **Свайп** по контейнеру приложения при ширине ≤720 px: горизонтальный жест >50 px и заметно больше вертикального (`|dx| > |dy| * 1.4`) переключает соседний день.
+- Переключение дня — только нажатием по элементу `DaySlider` или клавишами ←/→/Home/End; прокрутка и свайп день не меняют.
 
-`DaySlider`: `role="group"`, кнопки с `aria-pressed`, `aria-current="date"`, roving `tabIndex`, клавиши ←/→/Home/End, автоцентрирование активного дня через `scrollIntoView`. На ≤1023 px у ленты всегда видимая тонкая полоса прокрутки (жёлтый ползунок, `scrollbar-width: thin`, WebKit — высота 6 px).
+`DaySlider`: `role="group"`, кнопки с `aria-pressed`, `aria-current="date"`, roving `tabIndex`, клавиши ←/→/Home/End, автоцентрирование активного дня через `scrollIntoView`. На ≤1023 px полоса прокрутки ленты скрыта (`scrollbar-width: none`, WebKit — `display: none`); прокрутка ленты не переключает день — выбор только по нажатию/клавиатуре.
 
 ---
 
@@ -695,6 +695,7 @@ SVG-иконка календаря с буквой (`G`, `.ics`).
 | `flagUtils.ts` | `parseBooleanFlag` по `TRUE_VALUES` |
 | `iconUtils.ts` | `getTgNumbers`, `getBcuNumbers` из `Channel0`–`Channel2` |
 | `textUtils.ts` | `formatChampionship` (точка в конце), `formatStage` (без точки), `pluralizeEvents` |
+| `urlUtils.ts` | `normalizeExternalUrl` — добавляет `https://` к внешним ссылкам без схемы, отбрасывает пустые значения и «нет» |
 | `calendarUtils.ts` | Google Calendar URL, iCal-файл (GMT+3, `Duration` или +2 ч), скачивание |
 | `dataUtils.ts` | `groupBy` |
 | `scheduleFilters.ts` | Модель фильтров и семантика выбора (§13.1) |
@@ -732,7 +733,7 @@ Reference-counted блокировка прокрутки: несколько м
 | `SettingsSheet.css` | Секции bottom sheet настроек |
 | `DaySection.css` | `.day-section`, липкий заголовок (`top: var(--chrome-height)`), список строк |
 | `Header.css` | Жёлтая плашка дня, кнопка скрытия событий |
-| `DaySlider.css` | Лента дней и её полоса прокрутки |
+| `DaySlider.css` | Лента дней (на ≤1023 px скрытая полоса прокрутки) |
 | `ScheduleRow.css` | Карточка, подвал, кнопки действий, «Где смотреть», модалка комментаторов |
 | `StatusBadge.css` | Бейджи статусов и пульсация точки |
 | `WeatherBadge.css` | Бейдж и модалка погоды |
@@ -752,8 +753,8 @@ Reference-counted блокировка прокрутки: несколько м
 
 - **≥1240 px** — многоколоночная сетка `.schedule-grid`;
 - **1024–1279 px** — в шапке скрыт `ZoomControl`, показана кнопка настроек, скрыт текст «Фильтры»;
-- **≤1023 px** — мобильная схема: `BottomNav`, упрощённая шапка, видимая полоса прокрутки ленты дней, bottom sheet для настроек и фильтров;
-- **≤720 px** — компактная карточка (время в строку), свайп между днями, уменьшенные отступы;
+- **≤1023 px** — мобильная схема: `BottomNav`, упрощённая шапка, скрытая полоса прокрутки ленты дней, bottom sheet для настроек и фильтров;
+- **≤720 px** — компактная карточка (время в строку), уменьшенные отступы;
 - **≤560 px** — адаптив модалки погоды; **≤480 px** — модалки/фильтры; **≤380 px** — мелкие подписи кнопок карточки.
 
 ---
@@ -924,7 +925,7 @@ npm run build
 
 - загрузка CSV, скелетон, ошибка сети и кнопка «Повторить»;
 - МСК / Мой пояс;
-- Все дни / По дням, лента дней, свайп на mobile, видимая полоса прокрутки на ≤1023 px;
+- Все дни / По дням, лента дней, выбор дня только нажатием/клавиатурой, скрытая полоса прокрутки на ≤1023 px;
 - фильтры: вкладки, поиск, «Все» снимает/взводит всё, снятие последнего значения, счётчик, предпросмотр, неактивная «Показать» при пустом выборе, сброс, приоритетные серии, плашки и их удаление;
 - скрытие/показ ended/cancel по дням;
 - липкая шапка и заголовки дней;
@@ -947,4 +948,4 @@ npm run build
 
 ---
 
-*Последняя синхронизация документа с кодовой базой: актуальное состояние после редизайна (липкая шапка + нижняя навигация + `SettingsSheet`, `FilterPanel` с новой семантикой выбора, `StatusBadge`, `CommentatorScheduleTable`, общий `Modal`, `usePreferences` с `localStorage`), доработок (жёлтые заголовки дней, уплотнённый подвал карточки, зелёный «ЭФИР» / красные остальные статусы, видимая полоса прокрутки ленты дней, чистка удалённых модулей) и фиксов `dateUtils.ts` (см. §20.1).*
+*Последняя синхронизация документа с кодовой базой: актуальное состояние после редизайна (липкая шапка + нижняя навигация + `SettingsSheet`, `FilterPanel` с новой семантикой выбора, `StatusBadge`, `CommentatorScheduleTable`, общий `Modal`, `usePreferences` с `localStorage`), доработок (жёлтые заголовки дней, уплотнённый подвал карточки, зелёный «ЭФИР» / красные остальные статусы, скрытая полоса прокрутки ленты дней, чистка удалённых модулей) и фиксов `dateUtils.ts` (см. §20.1).*
